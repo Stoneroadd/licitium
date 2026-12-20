@@ -35,7 +35,9 @@ async def lifespan(app: FastAPI):
         db.close()
 
     global _scheduler
-    if settings.mp_ticket_configurado:
+    if settings.is_serverless:
+        logger.info("Entorno serverless detectado: el scheduler en proceso se reemplaza por GET /api/sync/cron")
+    elif settings.mp_ticket_configurado:
         _scheduler = iniciar_scheduler()
         logger.info("Scheduler de sincronización con ChileCompra iniciado (cada %sh)", settings.mp_sync_interval_horas)
     else:

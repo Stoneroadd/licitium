@@ -38,6 +38,11 @@ class Settings:
     mp_ticket: str
     mp_sync_interval_horas: int
 
+    # Despliegue serverless (Vercel): sin proceso persistente, el scheduler
+    # interno se reemplaza por un Cron de Vercel que llama a un endpoint HTTP.
+    is_serverless: bool
+    cron_secret: str
+
     # Seguridad
     secret_key: str
     refresh_secret_key: str
@@ -79,6 +84,8 @@ class Settings:
             errors.append("ALLOW_LOCAL_BOOTSTRAP_ADMIN debe ser false en producción")
         if any(o.startswith(("http://localhost", "http://127.0.0.1")) for o in self.cors_origins):
             errors.append("CORS_ORIGINS no debe incluir localhost en producción")
+        if self.is_serverless and (not self.cron_secret or _looks_like_placeholder(self.cron_secret)):
+            errors.append("CRON_SECRET no está configurado (requerido para proteger /api/sync/cron en Vercel)")
         return errors
 
     def require_production_safe(self) -> None:
@@ -103,6 +110,8 @@ def get_settings() -> Settings:
         ),
         mp_ticket=os.getenv("MP_TICKET", ""),
         mp_sync_interval_horas=int(os.getenv("MP_SYNC_INTERVAL_HORAS", "6")),
+        is_serverless=os.getenv("VERCEL") == "1",
+        cron_secret=os.getenv("CRON_SECRET", ""),
         secret_key=os.getenv("SECRET_KEY", "licitium-dev-access-secret"),
         refresh_secret_key=os.getenv("REFRESH_SECRET_KEY", "licitium-dev-refresh-secret"),
         bcrypt_rounds=int(os.getenv("BCRYPT_ROUNDS", "12")),

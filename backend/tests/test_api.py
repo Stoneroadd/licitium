@@ -12,6 +12,23 @@ def test_radar_requiere_autenticacion(client):
     assert respuesta.status_code == 401
 
 
+def test_sync_cron_sin_secreto_rechaza(client):
+    respuesta = client.get("/api/sync/cron")
+    assert respuesta.status_code == 401
+
+
+def test_sync_cron_con_secreto_incorrecto_rechaza(client, monkeypatch):
+    import types
+
+    import app.api.routers.sync as sync_router
+
+    # settings es un dataclass frozen; se reemplaza el binding del módulo en vez
+    # de mutar la instancia.
+    monkeypatch.setattr(sync_router, "settings", types.SimpleNamespace(cron_secret="el-secreto-real"))
+    respuesta = client.get("/api/sync/cron", headers={"Authorization": "Bearer secreto-incorrecto"})
+    assert respuesta.status_code == 401
+
+
 def test_login_y_dashboard_flujo_completo(client, usuario_admin):
     respuesta_login = client.post(
         "/api/auth/login",
