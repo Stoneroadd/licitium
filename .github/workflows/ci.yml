@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v3
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Instalar dependencias
+        working-directory: backend
+        run: uv sync --extra dev
+      - name: Lint
+        working-directory: backend
+        run: uv run ruff check .
+      - name: Tests (sin marcar "live": no requieren ticket real)
+        working-directory: backend
+        env:
+          DATABASE_URL: "sqlite:///./ci_test.db"
+        run: uv run pytest -q -m "not live"
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+      - name: Instalar dependencias
+        working-directory: frontend
+        run: npm ci
+      - name: Type-check y build
+        working-directory: frontend
+        run: npm run build

@@ -1,0 +1,11 @@
+/* Selector de tema vía html[data-theme]. Variables en tokens.css.
+   v1 trae "dark" (por defecto) y "light"; nuevos temas se agregan aquí
+   siguiendo el mismo patrón que NORTHMINE2, sin tocar tokens.css arriba. */
+
+html[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+html[data-theme='light'] {
+  color-scheme: light;
+}
